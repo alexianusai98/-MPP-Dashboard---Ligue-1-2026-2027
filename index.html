@@ -63,7 +63,7 @@ h2{scroll-margin-top:12px}
 <h2 id="classement">Classement général</h2>
 <div class="tabs" id="tabs" role="group" aria-label="Choisir la journée"></div>
 <div class="box"><table><thead><tr><th>#</th><th>Joueur</th><th>Total</th><th>Bons</th><th>Exacts</th><th>Journée</th><th>Écart au 1er</th><th>Place</th></tr></thead><tbody id="rank"></tbody></table></div>
-<p class="note">Bons pronos et scores exacts : cumul à ce jour, affichés pour la dernière journée et pour les journées dont le détail est renseigné (J1 pour l’instant).</p>
+<p class="note">Bons pronos et scores exacts : cumul jusqu’à la journée choisie.</p>
 <h2 id="det-t">Détail des pronos</h2>
 <div class="tabs" id="dtabs" role="group" aria-label="Journée du détail"></div>
 <div class="box"><table class="det"><thead id="dh2"></thead><tbody id="db3"></tbody></table></div>
@@ -89,8 +89,13 @@ h2{scroll-margin-top:12px}
 <div class="box"><table><thead><tr><th>#</th><th>Joueur</th><th>Total corrigé</th><th>Journée retirée</th><th>Total actuel</th><th>Place vs général</th></tr></thead><tbody id="drop"></tbody></table></div>
 <p class="note">On retire la pire journée de chacun (une absence à 0 compte comme pire journée). Les flèches comparent avec le classement général.</p>
 <h2 id="prec-t">Précision : flair ou science ?</h2>
-<div class="box"><table><thead><tr><th>#</th><th>Joueur</th><th>Bons pronos</th><th>Scores exacts</th><th>Exacts / bons</th><th>Points / bon prono</th></tr></thead><tbody id="prec"></tbody></table></div>
-<p class="note">Exacts / bons : part des bons pronos qui étaient aussi le score exact (je pars du principe que les bons incluent les exacts). Points / bon prono : total de points divisé par le nombre de bons pronos. Les pourcentages sur l’ensemble des matchs viendront avec le détail par journée.</p>
+<div class="box"><table><thead><tr><th>#</th><th>Joueur</th><th>Bons pronos</th><th>% de bons</th><th>Scores exacts</th><th>Exacts / bons</th><th>Points / bon prono</th></tr></thead><tbody id="prec"></tbody></table></div>
+<p class="note">Exacts / bons : part des bons pronos qui étaient aussi le score exact (je pars du principe que les bons incluent les exacts). Points / bon prono : total de points divisé par le nombre de bons pronos. % de bons : bons pronos sur 9 matchs par journée jouée (journée avec au moins 1 point).</p>
+<h2>Bons pronos par journée</h2>
+<div class="box"><table id="gb"></table></div>
+<h2>Scores exacts par journée</h2>
+<div class="box"><table id="gx"></table></div>
+<p class="note">Intensité de la couleur proportionnelle au nombre ; cadre doré : meilleur de la journée.</p>
 <h2>Statistiques</h2>
 <div class="box"><table><thead><tr><th>#</th><th>Joueur</th><th>Victoires</th><th>Meilleur score</th><th>Moyenne</th><th>Régularité (écart-type)</th></tr></thead><tbody id="stats"></tbody></table></div>
 <p class="note">Moyenne et régularité calculées sur les journées jouées (score supérieur à 0).</p>
@@ -144,7 +149,7 @@ $("wins").innerHTML=S.map((r,j)=>{const m=Math.max(...r),ws=N.filter((_,p)=>r[p]
 const E=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
 function jm(){const a=S.map((r,j)=>{const pl=r.filter(x=>x>0);return{j,m:pl.reduce((x,y)=>x+y,0)/pl.length}}).sort((x,y)=>y.m-x.m),f=(t,o)=>[t,Math.round(o.m)+" pts de moyenne","J"+(o.j+1)];return[f("Journée la plus généreuse",a[0]),f("Journée la plus avare",a[a.length-1])]}
 let me=null,mode="cum";try{me=localStorage.getItem("mpp-me")}catch(e){}
-function markMe(){document.querySelectorAll("#rank tr,#grid tbody tr,#stats tr,#drop tr,#prec tr").forEach(tr=>{const c=tr.children[1];tr.classList.toggle("me",!!me&&!!c&&c.textContent===me)})}
+function markMe(){document.querySelectorAll("#rank tr,#grid tbody tr,#stats tr,#drop tr,#prec tr,#gb tbody tr,#gx tbody tr").forEach(tr=>{const c=tr.children[1];tr.classList.toggle("me",!!me&&!!c&&c.textContent===me)})}
 {const _r=rank;rank=function(){_r();markMe()};const _c=chart;chart=function(){_c();chart2()}}
 function modes(){$("mode").innerHTML="";[["cum","Cumulé"],["day","Par journée"]].forEach(([k,l])=>{const b=document.createElement("button");b.textContent=l;b.setAttribute("aria-pressed",mode===k);b.onclick=()=>{mode=k;modes();chart2()};$("mode").append(b)})}
 function chart2(){const W=900,H=440,L=50,R=20,T=16,B=30,D=mode==="cum"?cum:S,mx=Math.max(...D.flat()),X=j=>L+j*(W-L-R)/(J-1),Y=v=>H-B-v/mx*(H-T-B);let h="";
@@ -190,11 +195,12 @@ const A=[["🚀","Meilleur score",b.v+" pts",N[b.p]+" · J"+(b.j+1),"Plus gros s
 ["🏮","Lanterne rouge",lc[lq]+" fois dernier",N[lq],"Dernier de la journée parmi les joueurs présents."],
 ["☀️","Journée la plus généreuse","J"+(jq[0].j+1),jf(jq[0]),"Celle où la ligue a marqué le plus."],["🌧️","Journée la plus avare","J"+(jq[jq.length-1].j+1),jf(jq[jq.length-1]),"Celle où la ligue a marqué le moins."]];
 $("cards").innerHTML=A.map(a=>`<div class="card"><h3>${a[0]} ${a[1]}</h3><b>${E(a[2])}</b><span>${E(a[3])}</span><em>${E(a[4])}</em></div>`).join("")}
-const BE=[[53,12],[54,13],[48,7],[48,8],[48,3],[54,10],[41,8],[49,10],[44,8],[52,10],[28,4],[52,13],[4,0]];
-function bxd(p){let b=0,x=0;for(let k=1;k<=cur+1;k++){const d=DET[k];if(!d)return"<td>–</td><td>–</td>";const s=d.p[N[p]];if(s)s.split(",").forEach(c=>{if(c[0]!=="_"){const r=c.split(":")[1];if(parseInt(r)>0)b++;if(r.endsWith("E"))x++}})}return `<td>${b}</td><td>${x}</td>`}
-function bx(p){if(cur<J-1)return bxd(p);return cur===J-1?`<td>${BE[p][0]}</td><td>${BE[p][1]}</td>`:"<td>–</td><td>–</td>"}
-function prec(){const R=N.map((_,p)=>({p,b:BE[p][0],x:BE[p][1],t:cum[J-1][p]})).sort((a,c)=>c.b-a.b||c.x-a.x);
-$("prec").innerHTML=R.map((r,i)=>`<tr><td class="rk">${i+1}</td><td>${E(N[r.p])}</td><td class="pts">${r.b}</td><td class="pts">${r.x}</td><td>${r.b?Math.round(r.x/r.b*100):0} %</td><td>${r.b?Math.round(r.t/r.b):"–"}</td></tr>`).join("");
+const BON=[[5,7,3,3,5,6,4,0,6,7,4,4,4],[2,3,2,3,2,3,2,0,3,3,4,2,0],[5,5,4,1,5,2,3,3,5,3,2,5,0],[5,7,3,6,4,6,5,6,2,4,2,4,0],[3,3,3,4,3,7,3,7,3,5,1,4,0],[6,6,5,5,5,4,5,7,2,4,3,6,0],[5,3,5,4,6,5,3,4,4,5,0,5,0],[5,4,2,3,4,4,4,8,4,6,3,6,0],[3,4,5,7,5,4,4,5,3,4,3,5,0],[4,4,6,4,4,4,4,2,5,2,0,3,0],[4,3,3,4,2,5,1,4,4,5,3,3,0],[6,5,7,4,3,4,3,3,3,4,3,5,0]];
+const EXA=[[1,1,0,0,1,0,1,0,1,2,0,2,0],[0,0,0,1,0,1,0,0,0,0,1,0,0],[1,4,1,0,1,1,1,1,1,0,2,1,0],[2,2,0,2,0,1,1,2,1,0,1,0,0],[2,1,0,0,0,1,1,2,0,3,0,2,0],[1,1,2,0,1,0,0,1,0,0,0,0,0],[1,0,2,1,0,1,0,1,1,1,0,1,0],[0,1,0,0,0,0,1,1,1,1,0,2,0],[1,1,1,1,0,1,2,1,1,1,0,3,0],[0,0,1,0,0,2,0,0,1,0,0,1,0],[2,1,0,2,0,2,0,0,1,2,0,0,0],[1,1,0,1,0,0,1,1,0,0,0,1,0]];
+const BE=N.map((_,p)=>[BON.reduce((a,r)=>a+r[p],0),EXA.reduce((a,r)=>a+r[p],0)]);
+function bx(p){let b=0,x=0;for(let k=0;k<=cur;k++){b+=BON[k][p];x+=EXA[k][p]}return `<td>${b}</td><td>${x}</td>`}
+function prec(){const R=N.map((_,p)=>({p,b:BE[p][0],x:BE[p][1],t:cum[J-1][p],pc:Math.round(BE[p][0]/(9*Math.max(1,S.filter(r=>r[p]>0).length))*100)})).sort((a,c)=>c.b-a.b||c.x-a.x);
+$("prec").innerHTML=R.map((r,i)=>`<tr><td class="rk">${i+1}</td><td>${E(N[r.p])}</td><td class="pts">${r.b}</td><td>${r.pc} %</td><td class="pts">${r.x}</td><td>${r.b?Math.round(r.x/r.b*100):0} %</td><td>${r.b?Math.round(r.t/r.b):"–"}</td></tr>`).join("");
 const top=f=>{const m=Math.max(...N.map((_,p)=>f(p)));return{m,n:N.filter((_,p)=>f(p)===m).join(" / ")}};
 const fl=top(p=>BE[p][0]),ex=top(p=>BE[p][1]),rt=top(p=>BE[p][0]>=20?Math.round(BE[p][1]/BE[p][0]*1000):0);
 const c=(e,t,b,w,h)=>`<div class="card"><h3>${e} ${t}</h3><b>${E(b)}</b><span>${E(w)}</span><em>${E(h)}</em></div>`;
@@ -207,5 +213,9 @@ $("dh2").innerHTML="<tr><th>Joueur</th>"+d.m.map(m=>`<th>${E(m[0])}<br>${m[2].re
 const R=N.map((nm,p)=>{const s=d.p[nm],cs=s?s.split(",").map(c=>{if(c[0]==="_")return null;const[pr,r]=c.split(":");return{pr,pt:parseInt(r),ex:r.endsWith("E")}}):d.m.map(()=>null);return{nm,cs,csv:S[dj-1][p],tot:cs.reduce((a,c)=>a+(c?c.pt:0),0),bons:cs.filter(c=>c&&c.pt>0).length,ex:cs.filter(c=>c&&c.ex).length,has:!!s}}).sort((a,b)=>b.csv-a.csv);
 $("db3").innerHTML=R.map(r=>{const mis=r.has&&r.tot!==r.csv;if(mis)bad.push(`${r.nm} (${r.csv} points dans le classement, ${r.tot} dans les matchs affichés)`);return `<tr><td>${E(r.nm)}</td>`+r.cs.map(c=>c?`<td class="${c.ex?"x":c.pt>0?"g":"m"}">${c.pr.replace("-","–")}<small>${c.pt} pt${c.pt>1?"s":""}</small></td>`:`<td class="m">–</td>`).join("")+`<td class="pts">${r.csv}${mis?" *":""}</td><td>${r.bons}</td><td>${r.ex}</td></tr>`}).join("");
 $("dn").textContent=bad.length?"* Total MPP différent de la somme des matchs affichés : "+bad.join(", ")+". Bug connu de l’appli MPP : cette page suit le classement MPP (le total général en tient compte).":""}
-tabs();rank();chart();grid();stats();awards();cards2();prec();det();drop();modes();duel();markMe();
+function mgrid(id,M){const mx=Math.max(...M.flat()),tt=p=>M.reduce((s,r)=>s+r[p],0),ord=N.map((_,p)=>p).sort((a,b)=>tt(b)-tt(a));
+let h="<thead><tr><th>#</th><th>Joueur</th>"+M.map((_,j)=>`<th>J${j+1}</th>`).join("")+"<th>Total</th></tr></thead><tbody>";
+ord.forEach((p,i)=>{h+=`<tr><td class="rk">${i+1}</td><td>${E(N[p])}</td>`+M.map(r=>{const m=Math.max(...r),v=r[p];return `<td class="${v===m&&m>0?"best":""}" style="background:color-mix(in srgb,var(--acc) ${Math.round(v/mx*38)}%,transparent)">${v}</td>`}).join("")+`<td class="pts">${tt(p)}</td></tr>`});
+$(id).innerHTML=h+"</tbody>"}
+tabs();rank();chart();grid();stats();awards();cards2();prec();det();drop();modes();duel();mgrid("gb",BON);mgrid("gx",EXA);markMe();
 </script></body></html>
