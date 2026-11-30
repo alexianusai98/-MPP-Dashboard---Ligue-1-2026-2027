@@ -1,1 +1,306 @@
 
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MPP Dashboard | Ligue 1 2026/2027</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0b1010;
+      --panel: #141c1b;
+      --panel2: #1b2624;
+      --text: #f1f5f3;
+      --muted: #91a09a;
+      --green: #39d98a;
+      --border: #293633;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Arial, sans-serif;
+    }
+    header {
+      padding: 28px 5%;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .brand { font-size: 13px; letter-spacing: 3px; color: var(--green); font-weight: bold; }
+    h1 { margin: 8px 0 0; font-size: clamp(24px, 4vw, 36px); }
+    .season { color: var(--muted); font-size: 13px; }
+    main { max-width: 1400px; margin: auto; padding: 28px 5%; }
+    .section-title { margin: 30px 0 16px; font-size: 18px; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+    }
+    .card, .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .stat-label { color: var(--muted); font-size: 13px; }
+    .stat-value { font-size: 30px; font-weight: bold; margin-top: 9px; }
+    .green { color: var(--green); }
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    .panel h2 { font-size: 16px; margin: 0 0 18px; }
+    .chart-wrap { position: relative; height: 300px; }
+    .toolbar {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; flex-wrap: wrap; margin-bottom: 15px;
+    }
+    select {
+      background: var(--panel2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 13px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 12px; text-transform: uppercase; }
+    td { font-size: 14px; }
+    .rank { color: var(--green); font-weight: bold; width: 45px; }
+    .empty { color: var(--muted); padding: 28px 5px; text-align: center; }
+    .notice { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.6; }
+    footer { color: var(--muted); text-align: center; padding: 30px; font-size: 12px; }
+    @media (max-width: 750px) {
+      .stats { grid-template-columns: 1fr; }
+      .layout { grid-template-columns: 1fr; }
+      main { padding: 20px 4%; }
+      header { padding: 22px 4%; }
+      th, td { padding: 10px 6px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="brand">MON PETIT PRONO</div>
+      <h1>LE DASHBOARD</h1>
+      <div class="season">Ligue 1 · Saison 2026/2027</div>
+    </div>
+    <div class="season" id="roundLabel">Chargement des données…</div>
+  </header>
+
+  <main>
+    <section class="stats">
+      <div class="card">
+        <div class="stat-label">PARTICIPANTS</div>
+        <div class="stat-value" id="playersCount">0</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">JOURNÉES RENSEIGNÉES</div>
+        <div class="stat-value" id="roundsCount">0</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">LEADER ACTUEL</div>
+        <div class="stat-value green" id="leaderName">—</div>
+        <div class="stat-label" id="leaderPoints">En attente des données</div>
+      </div>
+    </section>
+
+    <h2 class="section-title">Classement général</h2>
+    <section class="panel">
+      <div class="toolbar">
+        <h2>Classement des participants</h2>
+        <span class="season">Calculé à partir des points cumulés</span>
+      </div>
+      <div id="rankingTable"></div>
+    </section>
+
+    <h2 class="section-title">Évolution du concours</h2>
+    <section class="layout">
+      <div class="panel">
+        <h2>Évolution des points cumulés</h2>
+        <div class="chart-wrap"><canvas id="pointsChart"></canvas></div>
+      </div>
+      <div class="panel">
+        <h2>Évolution du classement général</h2>
+        <div class="chart-wrap"><canvas id="rankChart"></canvas></div>
+      </div>
+    </section>
+
+    <h2 class="section-title">Résultats par journée</h2>
+    <section class="panel">
+      <div class="toolbar">
+        <h2>Classement de la journée</h2>
+        <select id="roundSelect" aria-label="Choisir une journée">
+          <option value="">Aucune journée</option>
+        </select>
+      </div>
+      <div id="dailyTable"></div>
+    </section>
+
+    <p class="notice">
+      Les classements généraux sont calculés automatiquement à partir des scores cumulés.
+      Les classements journaliers proviennent de tes données saisies.
+    </p>
+  </main>
+
+  <footer>MPP DASHBOARD · LIGUE 1 2026/2027</footer>
+
+  <script type="module">
+    import { DATA } from "./data.js";
+
+    const players = DATA.players || [];
+    const rounds = [...(DATA.rounds || [])].sort((a, b) => a.round - b.round);
+    let pointsChart, rankChart;
+
+    const colors = [
+      "#39d98a", "#55a8ff", "#ffb84d", "#e879f9", "#ff6b6b",
+      "#a3e635", "#22d3ee", "#f472b6", "#c4b5fd", "#fb923c",
+      "#2dd4bf", "#facc15", "#94a3b8", "#f87171"
+    ];
+
+    function getTotals(untilRound = Infinity) {
+      const totals = Object.fromEntries(players.map(p => [p.id, 0]));
+      rounds.filter(r => r.round <= untilRound).forEach(r => {
+        players.forEach(p => {
+          totals[p.id] += Number(r.scores?.[p.id] || 0);
+        });
+      });
+      return totals;
+    }
+
+    function getRanking(untilRound = Infinity) {
+      const totals = getTotals(untilRound);
+      return [...players].sort((a, b) => totals[b.id] - totals[a.id]);
+    }
+
+    function renderGeneralRanking() {
+      if (!players.length) {
+        document.getElementById("rankingTable").innerHTML =
+          '<div class="empty">Ajoute tes participants et tes résultats dans data.js pour afficher le classement.</div>';
+        return;
+      }
+      const totals = getTotals();
+      const ranking = getRanking();
+      document.getElementById("rankingTable").innerHTML = `
+        <table>
+          <thead><tr><th>Rang</th><th>Participant</th><th>Points</th></tr></thead>
+          <tbody>${ranking.map((p, i) => `
+            <tr><td class="rank">${i + 1}</td><td>${p.name}</td>
+            <td><strong>${totals[p.id]}</strong></td></tr>`).join("")}
+          </tbody>
+        </table>`;
+    }
+
+    function renderDailyTable(roundNumber) {
+      const round = rounds.find(r => r.round === Number(roundNumber));
+      const target = document.getElementById("dailyTable");
+      if (!round) {
+        target.innerHTML = '<div class="empty">Aucun résultat disponible pour cette journée.</div>';
+        return;
+      }
+      const rows = [...players].sort((a, b) =>
+        (round.dailyRanks?.[a.id] ?? 999) - (round.dailyRanks?.[b.id] ?? 999)
+      );
+      target.innerHTML = `
+        <table>
+          <thead><tr><th>Rang journée</th><th>Participant</th><th>Points journée</th></tr></thead>
+          <tbody>${rows.map(p => `
+            <tr><td class="rank">${round.dailyRanks?.[p.id] ?? "—"}</td>
+            <td>${p.name}</td><td>${round.scores?.[p.id] ?? "—"}</td></tr>
+          `).join("")}</tbody>
+        </table>`;
+    }
+
+    function renderCharts() {
+      if (!players.length || !rounds.length) return;
+      const labels = rounds.map(r => `J${r.round}`);
+      const pointsDatasets = players.map((p, i) => {
+        let total = 0;
+        return {
+          label: p.name,
+          data: rounds.map(r => total += Number(r.scores?.[p.id] || 0)),
+          borderColor: colors[i % colors.length],
+          backgroundColor: colors[i % colors.length],
+          tension: 0.3
+        };
+      });
+      const rankDatasets = players.map((p, i) => ({
+        label: p.name,
+        data: rounds.map(r => {
+          const ranking = getRanking(r.round);
+          return ranking.findIndex(x => x.id === p.id) + 1;
+        }),
+        borderColor: colors[i % colors.length],
+        backgroundColor: colors[i % colors.length],
+        tension: 0.3
+      }));
+
+      const common = {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: { legend: { labels: { color: "#dce7e1", boxWidth: 10 } } },
+        scales: {
+          x: { ticks: { color: "#91a09a" }, grid: { color: "#293633" } },
+          y: { ticks: { color: "#91a09a" }, grid: { color: "#293633" } }
+        }
+      };
+
+      if (pointsChart) pointsChart.destroy();
+      if (rankChart) rankChart.destroy();
+
+      pointsChart = new Chart(document.getElementById("pointsChart"), {
+        type: "line", data: { labels, datasets: pointsDatasets },
+        options: { ...common }
+      });
+      rankChart = new Chart(document.getElementById("rankChart"), {
+        type: "line", data: { labels, datasets: rankDatasets },
+        options: {
+          ...common,
+          scales: {
+            ...common.scales,
+            y: { ...common.scales.y, reverse: true, min: 1,
+              ticks: { ...common.scales.y.ticks, stepSize: 1 } }
+          }
+        }
+      });
+    }
+
+    function init() {
+      document.getElementById("playersCount").textContent = players.length;
+      document.getElementById("roundsCount").textContent = rounds.length;
+      document.getElementById("roundLabel").textContent =
+        rounds.length ? `Dernière journée renseignée : J${rounds[rounds.length - 1].round}` : "En attente des résultats";
+
+      const ranking = getRanking();
+      const leader = ranking[0];
+      if (leader && rounds.length) {
+        document.getElementById("leaderName").textContent = leader.name;
+        document.getElementById("leaderPoints").textContent = `${getTotals()[leader.id]} points`;
+      }
+
+      renderGeneralRanking();
+
+      const select = document.getElementById("roundSelect");
+      if (rounds.length) {
+        select.innerHTML = rounds.map(r =>
+          `<option value="${r.round}">Journée ${r.round}</option>`
+        ).join("");
+        select.value = rounds[rounds.length - 1].round;
+        renderDailyTable(select.value);
+      } else {
+        renderDailyTable("");
+      }
+      select.addEventListener("change", e => renderDailyTable(e.target.value));
+      renderCharts();
+    }
+
+    init();
+  </script>
+</body>
+</html>
