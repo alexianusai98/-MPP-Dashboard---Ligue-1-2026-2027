@@ -1,306 +1,180 @@
-
 <!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MPP Dashboard | Ligue 1 2026/2027</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <style>
-    :root {
-      --bg: #0b1010;
-      --panel: #141c1b;
-      --panel2: #1b2624;
-      --text: #f1f5f3;
-      --muted: #91a09a;
-      --green: #39d98a;
-      --border: #293633;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: Arial, sans-serif;
-    }
-    header {
-      padding: 28px 5%;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 20px;
-      flex-wrap: wrap;
-    }
-    .brand { font-size: 13px; letter-spacing: 3px; color: var(--green); font-weight: bold; }
-    h1 { margin: 8px 0 0; font-size: clamp(24px, 4vw, 36px); }
-    .season { color: var(--muted); font-size: 13px; }
-    main { max-width: 1400px; margin: auto; padding: 28px 5%; }
-    .section-title { margin: 30px 0 16px; font-size: 18px; }
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 15px;
-    }
-    .card, .panel {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px;
-    }
-    .stat-label { color: var(--muted); font-size: 13px; }
-    .stat-value { font-size: 30px; font-weight: bold; margin-top: 9px; }
-    .green { color: var(--green); }
-    .layout {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 18px;
-    }
-    .panel h2 { font-size: 16px; margin: 0 0 18px; }
-    .chart-wrap { position: relative; height: 300px; }
-    .toolbar {
-      display: flex; justify-content: space-between; align-items: center;
-      gap: 12px; flex-wrap: wrap; margin-bottom: 15px;
-    }
-    select {
-      background: var(--panel2); color: var(--text);
-      border: 1px solid var(--border); border-radius: 8px;
-      padding: 10px 12px;
-    }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { padding: 13px 10px; text-align: left; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-size: 12px; text-transform: uppercase; }
-    td { font-size: 14px; }
-    .rank { color: var(--green); font-weight: bold; width: 45px; }
-    .empty { color: var(--muted); padding: 28px 5px; text-align: center; }
-    .notice { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.6; }
-    footer { color: var(--muted); text-align: center; padding: 30px; font-size: 12px; }
-    @media (max-width: 750px) {
-      .stats { grid-template-columns: 1fr; }
-      .layout { grid-template-columns: 1fr; }
-      main { padding: 20px 4%; }
-      header { padding: 22px 4%; }
-      th, td { padding: 10px 6px; font-size: 12px; }
-    }
-  </style>
-</head>
-<body>
-  <header>
-    <div>
-      <div class="brand">MON PETIT PRONO</div>
-      <h1>LE DASHBOARD</h1>
-      <div class="season">Ligue 1 · Saison 2026/2027</div>
-    </div>
-    <div class="season" id="roundLabel">Chargement des données…</div>
-  </header>
-
-  <main>
-    <section class="stats">
-      <div class="card">
-        <div class="stat-label">PARTICIPANTS</div>
-        <div class="stat-value" id="playersCount">0</div>
-      </div>
-      <div class="card">
-        <div class="stat-label">JOURNÉES RENSEIGNÉES</div>
-        <div class="stat-value" id="roundsCount">0</div>
-      </div>
-      <div class="card">
-        <div class="stat-label">LEADER ACTUEL</div>
-        <div class="stat-value green" id="leaderName">—</div>
-        <div class="stat-label" id="leaderPoints">En attente des données</div>
-      </div>
-    </section>
-
-    <h2 class="section-title">Classement général</h2>
-    <section class="panel">
-      <div class="toolbar">
-        <h2>Classement des participants</h2>
-        <span class="season">Calculé à partir des points cumulés</span>
-      </div>
-      <div id="rankingTable"></div>
-    </section>
-
-    <h2 class="section-title">Évolution du concours</h2>
-    <section class="layout">
-      <div class="panel">
-        <h2>Évolution des points cumulés</h2>
-        <div class="chart-wrap"><canvas id="pointsChart"></canvas></div>
-      </div>
-      <div class="panel">
-        <h2>Évolution du classement général</h2>
-        <div class="chart-wrap"><canvas id="rankChart"></canvas></div>
-      </div>
-    </section>
-
-    <h2 class="section-title">Résultats par journée</h2>
-    <section class="panel">
-      <div class="toolbar">
-        <h2>Classement de la journée</h2>
-        <select id="roundSelect" aria-label="Choisir une journée">
-          <option value="">Aucune journée</option>
-        </select>
-      </div>
-      <div id="dailyTable"></div>
-    </section>
-
-    <p class="notice">
-      Les classements généraux sont calculés automatiquement à partir des scores cumulés.
-      Les classements journaliers proviennent de tes données saisies.
-    </p>
-  </main>
-
-  <footer>MPP DASHBOARD · LIGUE 1 2026/2027</footer>
-
-  <script type="module">
-    import { DATA } from "./data.js";
-
-    const players = DATA.players || [];
-    const rounds = [...(DATA.rounds || [])].sort((a, b) => a.round - b.round);
-    let pointsChart, rankChart;
-
-    const colors = [
-      "#39d98a", "#55a8ff", "#ffb84d", "#e879f9", "#ff6b6b",
-      "#a3e635", "#22d3ee", "#f472b6", "#c4b5fd", "#fb923c",
-      "#2dd4bf", "#facc15", "#94a3b8", "#f87171"
-    ];
-
-    function getTotals(untilRound = Infinity) {
-      const totals = Object.fromEntries(players.map(p => [p.id, 0]));
-      rounds.filter(r => r.round <= untilRound).forEach(r => {
-        players.forEach(p => {
-          totals[p.id] += Number(r.scores?.[p.id] || 0);
-        });
-      });
-      return totals;
-    }
-
-    function getRanking(untilRound = Infinity) {
-      const totals = getTotals(untilRound);
-      return [...players].sort((a, b) => totals[b.id] - totals[a.id]);
-    }
-
-    function renderGeneralRanking() {
-      if (!players.length) {
-        document.getElementById("rankingTable").innerHTML =
-          '<div class="empty">Ajoute tes participants et tes résultats dans data.js pour afficher le classement.</div>';
-        return;
-      }
-      const totals = getTotals();
-      const ranking = getRanking();
-      document.getElementById("rankingTable").innerHTML = `
-        <table>
-          <thead><tr><th>Rang</th><th>Participant</th><th>Points</th></tr></thead>
-          <tbody>${ranking.map((p, i) => `
-            <tr><td class="rank">${i + 1}</td><td>${p.name}</td>
-            <td><strong>${totals[p.id]}</strong></td></tr>`).join("")}
-          </tbody>
-        </table>`;
-    }
-
-    function renderDailyTable(roundNumber) {
-      const round = rounds.find(r => r.round === Number(roundNumber));
-      const target = document.getElementById("dailyTable");
-      if (!round) {
-        target.innerHTML = '<div class="empty">Aucun résultat disponible pour cette journée.</div>';
-        return;
-      }
-      const rows = [...players].sort((a, b) =>
-        (round.dailyRanks?.[a.id] ?? 999) - (round.dailyRanks?.[b.id] ?? 999)
-      );
-      target.innerHTML = `
-        <table>
-          <thead><tr><th>Rang journée</th><th>Participant</th><th>Points journée</th></tr></thead>
-          <tbody>${rows.map(p => `
-            <tr><td class="rank">${round.dailyRanks?.[p.id] ?? "—"}</td>
-            <td>${p.name}</td><td>${round.scores?.[p.id] ?? "—"}</td></tr>
-          `).join("")}</tbody>
-        </table>`;
-    }
-
-    function renderCharts() {
-      if (!players.length || !rounds.length) return;
-      const labels = rounds.map(r => `J${r.round}`);
-      const pointsDatasets = players.map((p, i) => {
-        let total = 0;
-        return {
-          label: p.name,
-          data: rounds.map(r => total += Number(r.scores?.[p.id] || 0)),
-          borderColor: colors[i % colors.length],
-          backgroundColor: colors[i % colors.length],
-          tension: 0.3
-        };
-      });
-      const rankDatasets = players.map((p, i) => ({
-        label: p.name,
-        data: rounds.map(r => {
-          const ranking = getRanking(r.round);
-          return ranking.findIndex(x => x.id === p.id) + 1;
-        }),
-        borderColor: colors[i % colors.length],
-        backgroundColor: colors[i % colors.length],
-        tension: 0.3
-      }));
-
-      const common = {
-        responsive: true, maintainAspectRatio: false,
-        interaction: { mode: "index", intersect: false },
-        plugins: { legend: { labels: { color: "#dce7e1", boxWidth: 10 } } },
-        scales: {
-          x: { ticks: { color: "#91a09a" }, grid: { color: "#293633" } },
-          y: { ticks: { color: "#91a09a" }, grid: { color: "#293633" } }
-        }
-      };
-
-      if (pointsChart) pointsChart.destroy();
-      if (rankChart) rankChart.destroy();
-
-      pointsChart = new Chart(document.getElementById("pointsChart"), {
-        type: "line", data: { labels, datasets: pointsDatasets },
-        options: { ...common }
-      });
-      rankChart = new Chart(document.getElementById("rankChart"), {
-        type: "line", data: { labels, datasets: rankDatasets },
-        options: {
-          ...common,
-          scales: {
-            ...common.scales,
-            y: { ...common.scales.y, reverse: true, min: 1,
-              ticks: { ...common.scales.y.ticks, stepSize: 1 } }
-          }
-        }
-      });
-    }
-
-    function init() {
-      document.getElementById("playersCount").textContent = players.length;
-      document.getElementById("roundsCount").textContent = rounds.length;
-      document.getElementById("roundLabel").textContent =
-        rounds.length ? `Dernière journée renseignée : J${rounds[rounds.length - 1].round}` : "En attente des résultats";
-
-      const ranking = getRanking();
-      const leader = ranking[0];
-      if (leader && rounds.length) {
-        document.getElementById("leaderName").textContent = leader.name;
-        document.getElementById("leaderPoints").textContent = `${getTotals()[leader.id]} points`;
-      }
-
-      renderGeneralRanking();
-
-      const select = document.getElementById("roundSelect");
-      if (rounds.length) {
-        select.innerHTML = rounds.map(r =>
-          `<option value="${r.round}">Journée ${r.round}</option>`
-        ).join("");
-        select.value = rounds[rounds.length - 1].round;
-        renderDailyTable(select.value);
-      } else {
-        renderDailyTable("");
-      }
-      select.addEventListener("change", e => renderDailyTable(e.target.value));
-      renderCharts();
-    }
-
-    init();
-  </script>
-</body>
-</html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ligue MPP – Classement</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f4f6;--surf:#fff;--ink:#262626;--mute:#5f5f68;--line:#e0e0e6;--acc:#085fff;--gold:#ffc72c;--red:#d11fa6;--pink:#ff7fde;--hi:#e1ecff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#262626;--surf:#303030;--ink:#fff;--mute:#b8b8c0;--line:#474747;--acc:#3d82ff;--gold:#ffc72c;--red:#ff7fde;--pink:#ff7fde;--hi:#1b3a7a}}
+:root[data-theme="dark"]{--bg:#262626;--surf:#303030;--ink:#fff;--mute:#b8b8c0;--line:#474747;--acc:#3d82ff;--gold:#ffc72c;--red:#ff7fde;--pink:#ff7fde;--hi:#1b3a7a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Barlow,system-ui,sans-serif;border-top:8px solid var(--acc)}
+main{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+h1,h2{font-family:"Barlow Condensed",Impact,sans-serif;margin:0;line-height:1.05}
+h1{font-size:clamp(40px,8vw,64px);font-weight:700;color:var(--acc)}
+h2{font-size:26px;font-weight:600;margin:36px 0 10px}
+.sub{color:var(--mute);margin:6px 0 0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0}
+button{font:600 15px Barlow,sans-serif;border:1px solid var(--line);background:var(--surf);color:var(--ink);padding:7px 12px;border-radius:6px;cursor:pointer}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.box{background:var(--surf);border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--mute);font-size:14px;border-bottom:1px solid var(--line)}
+th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
+tbody tr+tr td{border-top:1px solid var(--line)}
+.rk{font:700 22px "Barlow Condensed",sans-serif;width:44px}
+.pod td{background:var(--hi)}
+.up{color:var(--acc)}.dn{color:var(--red)}.eq{color:var(--mute)}
+.best{font-weight:700;outline:2px solid var(--gold);outline-offset:-3px}
+.pts{font-weight:700}
+#chart{width:100%;height:auto;display:block}
+.leg{display:flex;flex-wrap:wrap;gap:6px;padding:10px}
+.note{color:var(--mute);font-size:14px;margin-top:8px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+nav a{color:var(--ink);text-decoration:none;font-weight:600;padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surf)}
+nav a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+select{font:500 15px Barlow,sans-serif;padding:7px 10px;border-radius:6px;border:1px solid var(--line);background:var(--surf);color:var(--ink);max-width:100%}
+tr.me td{font-weight:600}tr.me td:first-child{box-shadow:inset 4px 0 var(--gold)}
+.vs{font:700 56px/1 "Barlow Condensed",sans-serif;text-align:center;margin:14px 0 0}
+.duelsel{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+table.d th,table.d td{text-align:center}table.d th:first-child,table.d td:first-child{text-align:left}
+td.win{font-weight:700;color:var(--acc)}
+h2{scroll-margin-top:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.card{background:var(--surf);border:1px solid var(--line);border-top:4px solid var(--pink);border-radius:8px;padding:12px 14px}
+.card em{display:block;font-style:normal;font-size:13px;color:var(--mute);margin-top:4px}
+.card h3{margin:0;font:600 15px Barlow,sans-serif;color:var(--mute)}
+.card b{display:block;font:700 32px/1.1 "Barlow Condensed",sans-serif;margin:4px 0 2px}
+.card span{font-size:14px}
+</style></head><body><main>
+<h1>Ligue MPP</h1>
+<p class="sub" id="sub"></p>
+<nav aria-label="Sections"><a href="#classement">Classement</a><a href="#evolution">Évolution</a><a href="#points">Points</a><a href="#insights">Trophées</a><a href="#h2h">Duel</a></nav>
+<p style="margin:16px 0 0"><label>C’est toi ? <select id="me"></select></label></p>
+<h2 id="classement">Classement général</h2>
+<div class="tabs" id="tabs" role="group" aria-label="Choisir la journée"></div>
+<div class="box"><table><thead><tr><th>#</th><th>Joueur</th><th>Total</th><th>Journée</th><th>Écart au 1er</th><th>Place</th></tr></thead><tbody id="rank"></tbody></table></div>
+<h2 id="evolution">Évolution du classement</h2>
+<div class="box"><svg id="chart" viewBox="0 0 900 440" role="img" aria-label="Évolution du classement par journée"></svg><div class="leg" id="leg"></div></div>
+<h2 id="points">Points cumulés</h2>
+<div class="tabs" id="mode" role="group" aria-label="Mode"></div>
+<div class="box"><svg id="chart2" viewBox="0 0 900 440" role="img" aria-label="Points des joueurs par journée" style="width:100%;height:auto;display:block"></svg><div class="leg" id="leg2"></div></div>
+<p class="note">Clique sur un nom pour mettre un joueur en avant (re-clique pour revenir à tous).</p>
+<h2>Points par journée</h2>
+<div class="box"><table id="grid"></table></div>
+<p class="note">Cadre doré : meilleur score de la journée.</p>
+<h2 id="insights">Trophées</h2>
+<div class="cards" id="cards"></div>
+<h2>Vainqueur de chaque journée</h2>
+<div class="box"><table><thead><tr><th>Journée</th><th>Vainqueur</th><th>Points</th><th>Écart au 2e</th><th>Leader du général</th></tr></thead><tbody id="wins"></tbody></table></div>
+<h2 id="h2h">Duel</h2>
+<div class="duelsel"><select id="da" aria-label="Joueur A"></select><span>contre</span><select id="db" aria-label="Joueur B"></select></div>
+<div class="box" style="padding:6px 10px 12px"><div class="vs" id="vs"></div><p class="note" style="text-align:center">journées où chacun a marqué plus de points que l’autre (ce n’est pas le total)</p><p class="note" id="dx" style="text-align:center"></p><table class="d"><thead id="dh"></thead><tbody id="db2"></tbody></table></div>
+<h2 id="drop-t">Classement sans la pire journée</h2>
+<div class="box"><table><thead><tr><th>#</th><th>Joueur</th><th>Total corrigé</th><th>Journée retirée</th><th>Total actuel</th><th>Place vs général</th></tr></thead><tbody id="drop"></tbody></table></div>
+<p class="note">On retire la pire journée de chacun (une absence à 0 compte comme pire journée). Les flèches comparent avec le classement général.</p>
+<h2>Statistiques</h2>
+<div class="box"><table><thead><tr><th>#</th><th>Joueur</th><th>Victoires</th><th>Meilleur score</th><th>Moyenne</th><th>Régularité (écart-type)</th></tr></thead><tbody id="stats"></tbody></table></div>
+<p class="note">Moyenne et régularité calculées sur les journées jouées (score supérieur à 0).</p>
+</main>
+<script>
+const N=["Alexian_98","Valzdk","Giancarlo_RCL","Antho59losc","iRisky","Pascool89","Theo_Mannino","RemiFCMauvaiseFoi","meumeuzzz","Titi___","Bigmof#44K3J","Cauchouu","Raphoulouhlouh"];
+const S=[[410,632,173,227,407,514,464,0,572,623,302,317,302],[132,245,132,256,162,295,132,0,264,245,425,162,0],[424,549,368,88,471,179,264,267,459,277,385,456,0],[498,673,195,536,302,617,426,553,194,339,100,291,0],[309,250,220,401,209,666,279,784,250,460,67,346,0],[396,366,345,274,329,214,261,698,96,214,155,347,0],[430,232,413,338,363,485,176,297,378,383,0,376,0],[419,335,126,221,401,285,313,742,326,511,110,553,0],[164,249,330,517,315,250,371,491,179,253,145,415,0],[278,258,575,278,264,354,258,112,437,112,0,204,0],[386,228,174,406,91,453,44,275,422,467,208,188,0],[484,374,496,317,145,265,203,223,173,242,145,342,0]];
+const J=S.length,n=N.length,$=id=>document.getElementById(id);
+const cum=S.map((_,j)=>N.map((_,p)=>S.slice(0,j+1).reduce((a,r)=>a+r[p],0)));
+const order=j=>N.map((_,p)=>p).sort((a,b)=>cum[j][b]-cum[j][a]||S[j][b]-S[j][a]);
+const pos=cum.map((_,j)=>{const o=order(j),r=[];o.forEach((p,i)=>r[p]=i+1);return r});
+const hue=p=>`hsl(${p*360/n} 62% 48%)`;
+let cur=J-1,sel=null;
+$("sub").textContent=`${n} joueurs · ${J} journées jouées`;
+function tabs(){$("tabs").innerHTML="";for(let j=0;j<J;j++){const b=document.createElement("button");b.textContent="J"+(j+1);b.setAttribute("aria-pressed",j===cur);b.onclick=()=>{cur=j;tabs();rank()};$("tabs").append(b)}}
+function rank(){const o=order(cur),t=$("rank");t.innerHTML="";
+o.forEach((p,i)=>{const d=cur>0?pos[cur-1][p]-(i+1):0;const tr=document.createElement("tr");if(i<3)tr.className="pod";
+const mv=cur===0?"–":d>0?`<span class="up">▲ ${d}</span>`:d<0?`<span class="dn">▼ ${-d}</span>`:`<span class="eq">=</span>`;
+tr.innerHTML=`<td class="rk">${i+1}</td><td></td><td class="pts">${cum[cur][p]}</td><td>${S[cur][p]}</td><td>${i?"−"+(cum[cur][o[0]]-cum[cur][p]):"–"}</td><td>${mv}</td>`;
+tr.children[1].textContent=N[p];t.append(tr)})}
+function chart(){const s=$("chart"),W=900,H=440,L=40,R=150,T=16,B=30;let h="";
+const X=j=>L+j*(W-L-R)/(J-1),Y=r=>T+(r-1)*(H-T-B)/(n-1);
+for(let r=1;r<=n;r++)h+=`<text x="${L-12}" y="${Y(r)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${r}</text><line x1="${L}" x2="${W-R}" y1="${Y(r)}" y2="${Y(r)}" stroke="var(--line)"/>`;
+for(let j=0;j<J;j++)h+=`<text x="${X(j)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">J${j+1}</text>`;
+const ps=N.map((_,p)=>p).sort((a,b)=>(a===sel)-(b===sel));
+ps.forEach(p=>{const on=sel===null||sel===p,c=hue(p);
+h+=`<polyline fill="none" stroke="${c}" stroke-width="${sel===p?4:2.2}" opacity="${on?1:.15}" points="${pos.map((r,j)=>X(j)+","+Y(r[p])).join(" ")}"/>`;
+const e=pos[J-1][p];h+=`<text x="${W-R+8}" y="${Y(e)+4}" font-size="12" fill="${c}" opacity="${on?1:.3}">${N[p].replace(/&/g,"&amp;").replace(/</g,"&lt;")}</text>`});
+s.innerHTML=h;
+const l=$("leg");l.innerHTML="";N.forEach((nm,p)=>{const b=document.createElement("button");b.textContent=nm;b.style.borderColor=hue(p);b.setAttribute("aria-pressed",sel===p);b.onclick=()=>{sel=sel===p?null:p;chart()};l.append(b)})}
+function grid(){const mx=Math.max(...S.flat());let h="<thead><tr><th>#</th><th>Joueur</th>"+S.map((_,j)=>`<th>J${j+1}</th>`).join("")+"<th>Total</th></tr></thead><tbody>";
+order(J-1).forEach((p,i)=>{h+=`<tr><td class="rk">${i+1}</td><td class="nm"></td>`+S.map(r=>{const m=Math.max(...r),v=r[p];return `<td class="${v===m?"best":""}" style="background:color-mix(in srgb,var(--acc) ${Math.round(v/mx*38)}%,transparent)">${v}</td>`}).join("")+`<td class="pts">${cum[J-1][p]}</td></tr>`});
+$("grid").innerHTML=h+"</tbody>";[...$("grid").querySelectorAll(".nm")].forEach((c,i)=>c.textContent=N[order(J-1)[i]])}
+function stats(){const rows=N.map((nm,p)=>{const v=S.map(r=>r[p]),pl=v.filter(x=>x>0),m=pl.reduce((a,b)=>a+b,0)/(pl.length||1),sd=Math.sqrt(pl.reduce((a,b)=>a+(b-m)**2,0)/(pl.length||1));
+return{nm,w:S.filter(r=>r[p]===Math.max(...r)).length,b:Math.max(...v),m,sd,pl:pl.length}}).sort((a,b)=>b.w-a.w||b.m-a.m);
+$("stats").innerHTML="";rows.forEach((r,i)=>{const tr=document.createElement("tr");tr.innerHTML=`<td class="rk">${i+1}</td><td></td><td class="pts">${r.w}</td><td>${r.b}</td><td>${Math.round(r.m)}</td><td>${r.pl>1?Math.round(r.sd):"–"}</td>`;tr.children[1].textContent=r.nm;$("stats").append(tr)})}
+function awards(){const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const sdv=p=>{const pl=S.map(r=>r[p]).filter(x=>x>0),m=pl.reduce((a,b)=>a+b,0)/pl.length;return{p,k:pl.length,m,sd:Math.sqrt(pl.reduce((a,b)=>a+(b-m)**2,0)/pl.length)}};
+let b={v:-1},w={v:1e9},up={d:0},dn={d:0};
+S.forEach((r,j)=>r.forEach((v,p)=>{if(v>b.v)b={v,p,j};if(v>0&&v<w.v)w={v,p,j}}));
+for(let j=1;j<J;j++)N.forEach((_,p)=>{const d=pos[j-1][p]-pos[j][p];if(d>up.d)up={d,p,j};if(-d>dn.d)dn={d:-d,p,j}});
+const st=N.map((_,p)=>sdv(p)).filter(x=>x.k>=6).sort((a,b)=>a.sd-b.sd),lead=N.map(()=>0);
+for(let j=0;j<J;j++)lead[order(j)[0]]++;
+const lp=lead.indexOf(Math.max(...lead)),av=st.slice().sort((a,b)=>b.m-a.m)[0];
+const A=[["Meilleur score",b.v+" pts",N[b.p]+" · J"+(b.j+1)],["Pire score (hors absence)",w.v+" pts",N[w.p]+" · J"+(w.j+1)],
+["Le plus régulier","±"+Math.round(st[0].sd),N[st[0].p]],["Le plus yo-yo","±"+Math.round(st[st.length-1].sd),N[st[st.length-1].p]],
+["Plus belle remontée","+"+up.d+" places",N[up.p]+" · J"+(up.j+1)],["Plus grosse chute","−"+dn.d+" places",N[dn.p]+" · J"+(dn.j+1)],
+["Le plus longtemps leader",lead[lp]+" journée"+(lead[lp]>1?"s":""),N[lp]],["Meilleure moyenne",Math.round(av.m)+" pts",N[av.p]],...jm()];
+$("cards").innerHTML=A.map(a=>`<div class="card"><h3>${a[0]}</h3><b>${a[1]}</b><span>${esc(a[2])}</span></div>`).join("");
+$("wins").innerHTML=S.map((r,j)=>{const m=Math.max(...r),ws=N.filter((_,p)=>r[p]===m),s2=Math.max(...r.filter(v=>v<m)),o=order(j)[0];return `<tr><td>J${j+1}</td><td>${esc(ws.join(" / "))}</td><td class="pts">${m}</td><td>${m-s2}</td><td>${esc(N[o])}</td></tr>`}).join("")}
+const E=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function jm(){const a=S.map((r,j)=>{const pl=r.filter(x=>x>0);return{j,m:pl.reduce((x,y)=>x+y,0)/pl.length}}).sort((x,y)=>y.m-x.m),f=(t,o)=>[t,Math.round(o.m)+" pts de moyenne","J"+(o.j+1)];return[f("Journée la plus généreuse",a[0]),f("Journée la plus avare",a[a.length-1])]}
+let me=null,mode="cum";try{me=localStorage.getItem("mpp-me")}catch(e){}
+function markMe(){document.querySelectorAll("#rank tr,#grid tbody tr,#stats tr,#drop tr").forEach(tr=>{const c=tr.children[1];tr.classList.toggle("me",!!me&&!!c&&c.textContent===me)})}
+{const _r=rank;rank=function(){_r();markMe()};const _c=chart;chart=function(){_c();chart2()}}
+function modes(){$("mode").innerHTML="";[["cum","Cumulé"],["day","Par journée"]].forEach(([k,l])=>{const b=document.createElement("button");b.textContent=l;b.setAttribute("aria-pressed",mode===k);b.onclick=()=>{mode=k;modes();chart2()};$("mode").append(b)})}
+function chart2(){const W=900,H=440,L=50,R=20,T=16,B=30,D=mode==="cum"?cum:S,mx=Math.max(...D.flat()),X=j=>L+j*(W-L-R)/(J-1),Y=v=>H-B-v/mx*(H-T-B);let h="";
+for(let i=0;i<=4;i++){const v=mx*i/4;h+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${Math.round(v)}</text>`}
+for(let j=0;j<J;j++)h+=`<text x="${X(j)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">J${j+1}</text>`;
+N.map((_,p)=>p).sort((a,b)=>(a===sel)-(b===sel)).forEach(p=>{const on=sel===null||sel===p,c=hue(p);
+h+=`<g opacity="${on?1:.15}"><polyline fill="none" stroke="${c}" stroke-width="${sel===p?4:2.2}" points="${D.map((r,j)=>X(j)+","+Y(r[p])).join(" ")}"/>`+D.map((r,j)=>`<circle cx="${X(j)}" cy="${Y(r[p])}" r="4" fill="${c}"><title>${E(N[p])} · J${j+1} : ${r[p]} pts</title></circle>`).join("")+"</g>"});
+$("chart2").innerHTML=h;const l=$("leg2");l.innerHTML="";N.forEach((nm,p)=>{const b=document.createElement("button");b.textContent=nm;b.style.borderColor=hue(p);b.setAttribute("aria-pressed",sel===p);b.onclick=()=>{sel=sel===p?null:p;chart()};l.append(b)})}
+function duel(){const a=+$("da").value,b=+$("db").value;
+const inf=p=>{const v=S.map(r=>r[p]),pl=v.filter(x=>x>0),m=pl.reduce((x,y)=>x+y,0)/pl.length;return{tot:cum[J-1][p],pos:pos[J-1][p],w:S.filter(r=>r[p]===Math.max(...r)).length,best:Math.max(...v),m:Math.round(m),sd:Math.round(Math.sqrt(pl.reduce((x,y)=>x+(y-m)**2,0)/pl.length))}};
+const A=inf(a),B=inf(b);let wa=0,wb=0;S.forEach(r=>{if(r[a]>r[b])wa++;else if(r[b]>r[a])wb++});
+$("vs").innerHTML=`${wa} – ${wb}`;{const dt=A.tot-B.tot,L=dt>=0?a:b;$("dx").innerHTML=dt===0?"Égalité parfaite au total.":`${E(N[L])} mène de ${Math.abs(dt)} pts au total`+((wa!==wb&&(wa>wb)!==(dt>0))?`, mais gagne moins de journées face à ${E(N[L===a?b:a])} : ses victoires sont plus larges.`:".")}$("dh").innerHTML=`<tr><th></th><th>${E(N[a])}</th><th>${E(N[b])}</th></tr>`;
+$("db2").innerHTML=[["Total","tot",1],["Place au général","pos",-1],["Victoires de journée","w",1],["Meilleur score","best",1],["Moyenne","m",1],["Régularité (écart-type)","sd",-1]].map(([l,k,s])=>{const x=A[k]*s,y=B[k]*s;return `<tr><td>${l}</td><td class="${x>y?"win":""}">${A[k]}</td><td class="${y>x?"win":""}">${B[k]}</td></tr>`}).join("")}
+const opts=N.map((nm,p)=>`<option value="${p}">${E(nm)}</option>`).join("");
+$("da").innerHTML=$("db").innerHTML=opts;$("da").value=order(J-1)[0];$("db").value=order(J-1)[1];$("da").onchange=$("db").onchange=duel;
+$("me").innerHTML=`<option value="">— choisis ton pseudo —</option>`+N.map(nm=>`<option>${E(nm)}</option>`).join("");$("me").value=me||"";
+$("me").onchange=()=>{me=$("me").value||null;try{localStorage.setItem("mpp-me",me||"")}catch(e){}sel=me?N.indexOf(me):null;chart();markMe();if(me){$("da").value=N.indexOf(me);duel()}};
+if(me&&N.includes(me)){sel=N.indexOf(me);$("da").value=sel}else me=null;
+function drop(){const R=N.map((_,p)=>{const mn=Math.min(...S.map(r=>r[p]));return{p,mn,t:cum[J-1][p],n:cum[J-1][p]-mn}}).sort((a,b)=>b.n-a.n);
+$("drop").innerHTML=R.map((r,i)=>{const d=pos[J-1][r.p]-(i+1);return `<tr><td class="rk">${i+1}</td><td>${E(N[r.p])}</td><td class="pts">${r.n}</td><td>−${r.mn}</td><td>${r.t}</td><td>${d>0?`<span class="up">▲ ${d}</span>`:d<0?`<span class="dn">▼ ${-d}</span>`:`<span class="eq">=</span>`}</td></tr>`}).join("")}
+function cards2(){
+const pls=p=>S.map(r=>r[p]).filter(x=>x>0),sdv=p=>{const v=pls(p),m=v.reduce((a,b)=>a+b,0)/v.length;return{p,k:v.length,m,sd:Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/v.length)}};
+let b={v:-1},w={v:1e9},up={d:0},dn={d:0};
+S.forEach((r,j)=>r.forEach((v,p)=>{if(v>b.v)b={v,p,j};if(v>0&&v<w.v)w={v,p,j}}));
+for(let j=1;j<J;j++)N.forEach((_,p)=>{const d=pos[j-1][p]-pos[j][p];if(d>up.d)up={d,p,j};if(-d>dn.d)dn={d:-d,p,j}});
+const st=N.map((_,p)=>sdv(p)).filter(x=>x.k>=6),rg=st.slice().sort((a,b)=>a.sd-b.sd)[0],yo=st.slice().sort((a,b)=>b.sd-a.sd)[0],am=st.slice().sort((a,b)=>b.m-a.m)[0];
+const lead=N.map(()=>0);for(let j=0;j<J;j++)lead[order(j)[0]]++;const lp=lead.indexOf(Math.max(...lead));
+const strk=f=>{let r={n:0};N.forEach((_,p)=>{let c=0;for(let j=0;j<J;j++){if(f(j,p)){c++;if(c>r.n)r={n:c,p,e:j}}else c=0}});return r};
+const sw=strk((j,p)=>S[j][p]===Math.max(...S[j])),sp=strk((j,p)=>S[j][p]>0&&S[j].filter(x=>x>S[j][p]).length<3);
+const lc=N.map((_,p)=>S.filter(r=>r[p]>0&&r[p]===Math.min(...r.filter(x=>x>0))).length),lq=lc.indexOf(Math.max(...lc));
+const jq=S.map((r,j)=>{const v=r.filter(x=>x>0);return{j,m:v.reduce((a,c)=>a+c,0)/v.length}}).sort((a,c)=>c.m-a.m),jf=o=>Math.round(o.m)+" pts de moyenne";
+const rng=o=>o.n>1?`J${o.e-o.n+2} à J${o.e+1}`:`J${o.e+1}`;
+const A=[["🚀","Meilleur score",b.v+" pts",N[b.p]+" · J"+(b.j+1),"Plus gros score sur une seule journée."],
+["🥶","Pire score",w.v+" pts",N[w.p]+" · J"+(w.j+1),"Plus petit score sur une journée jouée (absences exclues)."],
+["🎯","Le plus régulier","±"+Math.round(rg.sd),N[rg.p],"Ses journées se ressemblent : écart faible autour de sa moyenne ("+Math.round(rg.m)+" pts)."],
+["🎢","Le plus yo-yo","±"+Math.round(yo.sd),N[yo.p],"Il alterne très grosses et très petites journées : écart élevé autour de sa moyenne ("+Math.round(yo.m)+" pts)."],
+["📈","Plus belle remontée","+"+up.d+" places",N[up.p]+" · J"+(up.j+1),"Places gagnées au général sur une seule journée."],
+["📉","Plus grosse chute","−"+dn.d+" places",N[dn.p]+" · J"+(dn.j+1),"Places perdues au général sur une seule journée."],
+["👑","Le plus longtemps leader",lead[lp]+" journée"+(lead[lp]>1?"s":""),N[lp],"Journées passées à la 1re place du général."],
+["📊","Meilleure moyenne",Math.round(am.m)+" pts",N[am.p],"Moyenne par journée jouée."],
+["🔥","Série de victoires",sw.n+" d’affilée",N[sw.p],"Journées gagnées consécutivement : "+rng(sw)+"."],
+["🥉","Série de podiums",sp.n+" d’affilée",N[sp.p],"Journées consécutives dans le top 3 de la journée : "+rng(sp)+"."],
+["🏮","Lanterne rouge",lc[lq]+" fois dernier",N[lq],"Dernier de la journée parmi les joueurs présents."],
+["☀️","Journée la plus généreuse","J"+(jq[0].j+1),jf(jq[0]),"Celle où la ligue a marqué le plus."],["🌧️","Journée la plus avare","J"+(jq[jq.length-1].j+1),jf(jq[jq.length-1]),"Celle où la ligue a marqué le moins."]];
+$("cards").innerHTML=A.map(a=>`<div class="card"><h3>${a[0]} ${a[1]}</h3><b>${E(a[2])}</b><span>${E(a[3])}</span><em>${E(a[4])}</em></div>`).join("")}
+tabs();rank();chart();grid();stats();awards();cards2();drop();modes();duel();markMe();
+</script></body></html>
