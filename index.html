@@ -63,7 +63,7 @@ h2{scroll-margin-top:12px}
 <h2 id="classement">Classement général</h2>
 <div class="tabs" id="tabs" role="group" aria-label="Choisir la journée"></div>
 <div class="box"><table><thead><tr><th>#</th><th>Joueur</th><th>Total</th><th>Bons</th><th>Exacts</th><th>Journée</th><th>Écart au 1er</th><th>Place</th></tr></thead><tbody id="rank"></tbody></table></div>
-<p class="note">Bons pronos et scores exacts : cumul à ce jour, affichés pour la dernière journée uniquement.</p>
+<p class="note">Bons pronos et scores exacts : cumul à ce jour, affichés pour la dernière journée et pour les journées dont le détail est renseigné (J1 pour l’instant).</p>
 <h2 id="det-t">Détail des pronos</h2>
 <div class="tabs" id="dtabs" role="group" aria-label="Journée du détail"></div>
 <div class="box"><table class="det"><thead id="dh2"></thead><tbody id="db3"></tbody></table></div>
@@ -191,7 +191,8 @@ const A=[["🚀","Meilleur score",b.v+" pts",N[b.p]+" · J"+(b.j+1),"Plus gros s
 ["☀️","Journée la plus généreuse","J"+(jq[0].j+1),jf(jq[0]),"Celle où la ligue a marqué le plus."],["🌧️","Journée la plus avare","J"+(jq[jq.length-1].j+1),jf(jq[jq.length-1]),"Celle où la ligue a marqué le moins."]];
 $("cards").innerHTML=A.map(a=>`<div class="card"><h3>${a[0]} ${a[1]}</h3><b>${E(a[2])}</b><span>${E(a[3])}</span><em>${E(a[4])}</em></div>`).join("")}
 const BE=[[53,12],[54,13],[48,7],[48,8],[48,3],[54,10],[41,8],[49,10],[44,8],[52,10],[28,4],[52,13],[4,0]];
-function bx(p){return cur===J-1?`<td>${BE[p][0]}</td><td>${BE[p][1]}</td>`:"<td>–</td><td>–</td>"}
+function bxd(p){let b=0,x=0;for(let k=1;k<=cur+1;k++){const d=DET[k];if(!d)return"<td>–</td><td>–</td>";const s=d.p[N[p]];if(s)s.split(",").forEach(c=>{if(c[0]!=="_"){const r=c.split(":")[1];if(parseInt(r)>0)b++;if(r.endsWith("E"))x++}})}return `<td>${b}</td><td>${x}</td>`}
+function bx(p){if(cur<J-1)return bxd(p);return cur===J-1?`<td>${BE[p][0]}</td><td>${BE[p][1]}</td>`:"<td>–</td><td>–</td>"}
 function prec(){const R=N.map((_,p)=>({p,b:BE[p][0],x:BE[p][1],t:cum[J-1][p]})).sort((a,c)=>c.b-a.b||c.x-a.x);
 $("prec").innerHTML=R.map((r,i)=>`<tr><td class="rk">${i+1}</td><td>${E(N[r.p])}</td><td class="pts">${r.b}</td><td class="pts">${r.x}</td><td>${r.b?Math.round(r.x/r.b*100):0} %</td><td>${r.b?Math.round(r.t/r.b):"–"}</td></tr>`).join("");
 const top=f=>{const m=Math.max(...N.map((_,p)=>f(p)));return{m,n:N.filter((_,p)=>f(p)===m).join(" / ")}};
